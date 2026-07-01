@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17140F">
+<title>DB Hub App</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cover:#17140F;
+    --cover-2:#241F17;
+    --paper:#E8E2CC;
+    --paper-2:#DED6B9;
+    --ink:#211C14;
+    --rule:#B9AE8C;
+    --gold:#B8862E;
+    --gold-light:#D9A94A;
+    --profit:#3F6B4A;
+    --cost:#A2472B;
+    --muted:#6E6650;
+    --muted-2:#9C9481;
+    font-size:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--cover);color:var(--ink);
+    font-family:'Inter',sans-serif; height:100%; overscroll-behavior:none;}
+  #app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;
+    background:var(--cover); position:relative;}
+
+  /* ---- Cover header ---- */
+  header.cover{
+    padding:22px 20px 16px;
+    background:linear-gradient(180deg,var(--cover) 0%, var(--cover-2) 100%);
+    border-bottom:1px solid #2E2818;
+  }
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand img{width:38px;height:38px;border-radius:9px;box-shadow:0 2px 8px rgba(0,0,0,.5);}
+  .brand h1{
+    font-family:'Fraunces',serif; font-weight:700; font-size:1.35rem; margin:0;
+    background:linear-gradient(180deg,var(--gold-light),var(--gold));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    letter-spacing:.2px;
+  }
+  .brand small{display:block;color:var(--muted-2);font-size:.68rem;letter-spacing:.14em;
+    text-transform:uppercase; margin-top:1px;}
+
+  .plate{
+    margin-top:16px; background:var(--cover-2); border:1px solid #362F1F;
+    border-radius:12px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center;
+  }
+  .plate .label{color:var(--muted-2);font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;}
+  .plate .value{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:1.05rem;color:var(--gold-light);}
+  .plate .value.neg{color:#C97A63;}
+
+  /* ---- Ledger page ---- */
+  main{flex:1; background:var(--paper); position:relative; padding:18px 16px 100px;
+    background-image: repeating-linear-gradient(to bottom, transparent, transparent 43px, var(--rule) 44px);
+    background-position: 0 8px;
+  }
+  main::before{ /* binding strip */
+    content:""; position:absolute; left:0; top:0; bottom:0; width:14px;
+    background:repeating-linear-gradient(to bottom, var(--gold) 0 18px, #A67725 18px 20px);
+    box-shadow: 2px 0 6px rgba(0,0,0,.15) inset;
+  }
+  main{padding-left:30px;}
+
+  h2.section-title{
+    font-family:'Fraunces',serif; font-weight:600; font-size:1.05rem; margin:2px 0 14px;
+    color:var(--ink);
+  }
+
+  /* ---- Form ---- */
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:.72rem; text-transform:uppercase; letter-spacing:.08em;
+    color:var(--muted); margin-bottom:5px; font-weight:600;}
+  .field input, .field select{
+    width:100%; padding:10px 4px; font-size:1rem; font-family:'IBM Plex Mono',monospace;
+    background:transparent; border:none; border-bottom:1.5px solid var(--rule);
+    color:var(--ink); outline:none;
+  }
+  .field input::placeholder{color:var(--muted-2); font-family:'Inter',sans-serif;}
+  .field input:focus, .field select:focus{border-bottom-color:var(--gold);}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+
+  .profit-preview{
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--paper-2); border-radius:10px; padding:12px 14px; margin:18px 0;
+    border:1px dashed var(--rule);
+  }
+  .profit-preview .label{font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted);}
+  .profit-preview .amt{font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:1.2rem;}
+
+  button.primary{
+    width:100%; padding:14px; border:none; border-radius:10px; cursor:pointer;
+    background:linear-gradient(180deg,var(--gold-light),var(--gold));
+    color:#1C1508; font-weight:700; font-size:.95rem; letter-spacing:.02em;
+    font-family:'Inter',sans-serif; box-shadow:0 3px 10px rgba(184,134,46,.35);
+  }
+  button.primary:active{transform:translateY(1px);}
+  button.ghost{
+    width:100%; padding:12px; margin-top:10px; border-radius:10px; cursor:pointer;
+    background:transparent; border:1.5px solid var(--rule); color:var(--muted);
+    font-family:'Inter',sans-serif; font-weight:600; font-size:.88rem;
+  }
+
+  /* ---- Ledger rows (history) ---- */
+  .day-group{margin-bottom:20px;}
+  .day-heading{font-family:'IBM Plex Mono',monospace; font-size:.72rem; text-transform:uppercase;
+    letter-spacing:.08em; color:var(--muted); margin:14px 0 6px; display:flex; justify-content:space-between;}
+  .entry-row{padding:9px 0; border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; gap:10px;}
+  .entry-row .who{min-width:0;}
+  .entry-row .who .svc{font-weight:600; font-size:.92rem; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .entry-row .who .meta{font-size:.72rem; color:var(--muted); margin-top:1px;}
+  .entry-row .nums{text-align:right; font-family:'IBM Plex Mono',monospace; font-size:.86rem; flex-shrink:0;}
+  .entry-row .nums .paid{color:var(--ink); font-weight:600;}
+  .entry-row .nums .profit{font-size:.76rem; margin-top:1px;}
+  .entry-row .nums .profit.pos{color:var(--profit);}
+  .entry-row .nums .profit.neg{color:var(--cost);}
+  .empty-state{text-align:center; color:var(--muted); padding:40px 10px; font-size:.9rem; line-height:1.5;}
+  .empty-state b{display:block; font-family:'Fraunces',serif; font-size:1.05rem; color:var(--ink); margin-bottom:4px;}
+
+  /* ---- Summary ---- */
+  .summary-cards{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px;}
+  .scard{background:var(--paper-2); border-radius:10px; padding:14px; border:1px solid var(--rule);}
+  .scard .lbl{font-size:.68rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted);}
+  .scard .val{font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:1.15rem; margin-top:4px;}
+  .scard.wide{grid-column:1/-1;}
+  .period-tabs{display:flex; gap:8px; margin-bottom:16px;}
+  .period-tabs button{flex:1; padding:8px; border-radius:8px; border:1px solid var(--rule);
+    background:transparent; color:var(--muted); font-family:'Inter',sans-serif; font-weight:600; font-size:.78rem; cursor:pointer;}
+  .period-tabs button.active{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+
+  /* ---- Settings ---- */
+  .settings-block{margin-bottom:22px;}
+  .settings-block h3{font-family:'Fraunces',serif; font-size:.95rem; margin:0 0 8px; color:var(--ink);}
+  .settings-block p{font-size:.82rem; color:var(--muted); line-height:1.5; margin:0 0 10px;}
+  .status-pill{display:inline-flex; align-items:center; gap:6px; font-size:.76rem; padding:5px 10px;
+    border-radius:20px; font-weight:600;}
+  .status-pill.ok{background:#DDE9DD; color:var(--profit);}
+  .status-pill.pending{background:#F0E4C9; color:#8A6414;}
+  .status-pill.off{background:#EBDCD5; color:var(--cost);}
+  .dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
+
+  /* ---- Bottom nav ---- */
+  nav.tabbar{
+    position:fixed; bottom:0; left:0; right:0; max-width:480px; margin:0 auto;
+    background:var(--cover); border-top:1px solid #2E2818;
+    display:flex; padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+    z-index:10;
+  }
+  nav.tabbar button{
+    flex:1; background:none; border:none; color:var(--muted-2); font-family:'Inter',sans-serif;
+    font-size:.68rem; font-weight:600; display:flex; flex-direction:column; align-items:center; gap:4px;
+    padding:6px 2px; cursor:pointer; letter-spacing:.02em;
+  }
+  nav.tabbar button svg{width:20px;height:20px;}
+  nav.tabbar button.active{color:var(--gold-light);}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .toast{
+    position:fixed; left:50%; transform:translateX(-50%); bottom:80px; max-width:420px;
+    background:var(--ink); color:var(--paper); padding:11px 18px; border-radius:30px;
+    font-size:.85rem; font-family:'Inter',sans-serif; box-shadow:0 6px 20px rgba(0,0,0,.35);
+    opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; z-index:50;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-4px);}
+
+  ::selection{background:var(--gold-light); color:var(--ink);}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="cover">
+    <div class="brand">
+      <img src="icon-192.png" alt="">
+      <div>
+        <h1>DB Hub App</h1>
+        <small>Daily sales &amp; expense ledger</small>
+      </div>
+    </div>
+    <div class="plate">
+      <div>
+        <div class="label">Today's profit</div>
+        <div class="value" id="todayProfit">₦0</div>
+      </div>
+      <div id="syncPill" class="status-pill off"><span class="dot"></span><span id="syncPillText">Not connected</span></div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ADD ENTRY -->
+    <section id="view-add" class="view active">
+      <h2 class="section-title">New entry</h2>
+      <form id="entryForm">
+        <div class="row2">
+          <div class="field">
+            <label for="f-date">Date</label>
+            <input type="date" id="f-date" required>
+          </div>
+          <div class="field">
+            <label for="f-business">Business name</label>
+            <input type="text" id="f-business" placeholder="Your business" required>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="field">
+            <label for="f-client">Client ID</label>
+            <input type="text" id="f-client" placeholder="e.g. CLT-014" required>
+          </div>
+          <div class="field">
+            <label for="f-service">Service paid for</label>
+            <input type="text" id="f-service" placeholder="e.g. Hair styling" required>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="field">
+            <label for="f-amount">Amount paid (₦)</label>
+            <input type="number" inputmode="decimal" step="0.01" id="f-amount" placeholder="0.00" required>
+          </div>
+          <div class="field">
+            <label for="f-cost">Cost (₦)</label>
+            <input type="number" inputmode="decimal" step="0.01" id="f-cost" placeholder="0.00" required>
+          </div>
+        </div>
+
+        <div class="profit-preview">
+          <span class="label">Profit</span>
+          <span class="amt" id="profitPreview">₦0.00</span>
+        </div>
+
+        <button type="submit" class="primary">Save entry</button>
+      </form>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="view-history" class="view">
+      <h2 class="section-title">Ledger history</h2>
+      <div id="historyList"></div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section id="view-summary" class="view">
+      <h2 class="section-title">Summary</h2>
+      <div class="period-tabs">
+        <button data-period="today" class="active">Today</button>
+        <button data-period="week">This week</button>
+        <button data-period="month">This month</button>
+      </div>
+      <div class="summary-cards">
+        <div class="scard"><div class="lbl">Total sales</div><div class="val" id="sumSales">₦0</div></div>
+        <div class="scard"><div class="lbl">Total cost</div><div class="val" id="sumCost">₦0</div></div>
+        <div class="scard wide"><div class="lbl">Total profit</div><div class="val" id="sumProfit">₦0</div></div>
+        <div class="scard wide"><div class="lbl">Entries recorded</div><div class="val" id="sumCount">0</div></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="view-settings" class="view">
+      <h2 class="section-title">Settings &amp; sync</h2>
+
+      <div class="settings-block">
+        <h3>Default business name</h3>
+        <p>Auto-fills every new entry. You can still edit it per entry.</p>
+        <div class="field"><input type="text" id="s-business" placeholder="Your business name"></div>
+      </div>
+
+      <div class="settings-block">
+        <h3>Google Sheet connection</h3>
+        <p>Paste the Web App URL from your Apps Script deployment (see setup guide below the app). Every saved entry will be sent to your Google Sheet automatically.</p>
+        <div class="field"><input type="text" id="s-webhook" placeholder="https://script.google.com/macros/s/.../exec"></div>
+        <div id="syncStatusLine" style="margin:8px 0 4px;"></div>
+        <button class="primary" id="saveWebhookBtn" type="button">Save connection</button>
+        <button class="ghost" id="syncNowBtn" type="button">Sync unsynced entries now</button>
+      </div>
+
+      <div class="settings-block">
+        <h3>Data</h3>
+        <p><span id="unsyncedCount">0</span> entries waiting to sync. <span id="totalCount">0</span> entries stored on this device.</p>
+        <button class="ghost" id="exportBtn" type="button">Export as CSV</button>
+        <button class="ghost" id="clearBtn" type="button" style="color:var(--cost); border-color:var(--cost);">Erase all local data</button>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar">
+    <button data-view="add" class="active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add
+    </button>
+    <button data-view="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><line x1="4" y1="10" x2="20" y2="10"/><line x1="4" y1="15" x2="20" y2="15"/></svg>
+      Ledger
+    </button>
+    <button data-view="summary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-6 4 4 5-8"/></svg>
+      Summary
+    </button>
+    <button data-view="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1 1.55V21a2 2 0 01-4 0v-.09A1.7 1.7 0 009 19.4a1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.7 1.7 0 004.6 15a1.7 1.7 0 00-1.55-1H3a2 2 0 010-4h.09A1.7 1.7 0 004.6 9a1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06A1.7 1.7 0 009 4.6a1.7 1.7 0 001-1.55V3a2 2 0 014 0v.09a1.7 1.7 0 001 1.55 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06A1.7 1.7 0 0019.4 9a1.7 1.7 0 001.55 1H21a2 2 0 010 4h-.09a1.7 1.7 0 00-1.51 1z"/></svg>
+      Settings
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+  const LS_ENTRIES = 'dbhub_entries_v1';
+  const LS_SETTINGS = 'dbhub_settings_v1';
+  const fmt = n => '₦' + (Number(n)||0).toLocaleString('en-NG', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+  function loadEntries(){ try{ return JSON.parse(localStorage.getItem(LS_ENTRIES)) || []; }catch(e){ return []; } }
+  function saveEntries(list){ localStorage.setItem(LS_ENTRIES, JSON.stringify(list)); }
+  function loadSettings(){ try{ return JSON.parse(localStorage.getItem(LS_SETTINGS)) || {}; }catch(e){ return {}; } }
+  function saveSettings(s){ localStorage.setItem(LS_SETTINGS, JSON.stringify(s)); }
+
+  let entries = loadEntries();
+  let settings = loadSettings();
+
+  // ---------- Toast ----------
+  let toastTimer;
+  function toast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+  }
+
+  // ---------- Tabs ----------
+  document.querySelectorAll('nav.tabbar button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('nav.tabbar button').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('view-'+btn.dataset.view).classList.add('active');
+      if(btn.dataset.view==='history') renderHistory();
+      if(btn.dataset.view==='summary') renderSummary(currentPeriod);
+      if(btn.dataset.view==='settings') renderSettings();
+    });
+  });
+
+  // ---------- Add form ----------
+  const dateEl = document.getElementById('f-date');
+  const businessEl = document.getElementById('f-business');
+  const clientEl = document.getElementById('f-client');
+  const serviceEl = document.getElementById('f-service');
+  const amountEl = document.getElementById('f-amount');
+  const costEl = document.getElementById('f-cost');
+  const profitPreview = document.getElementById('profitPreview');
+
+  function todayStr(){
+    const d = new Date();
+    const off = d.getTimezoneOffset();
+    const local = new Date(d.getTime() - off*60000);
+    return local.toISOString().slice(0,10);
+  }
+  dateEl.value = todayStr();
+  if(settings.business) businessEl.value = settings.business;
+
+  function updatePreview(){
+    const p = (parseFloat(amountEl.value)||0) - (parseFloat(costEl.value)||0);
+    profitPreview.textContent = fmt(p);
+    profitPreview.style.color = p < 0 ? 'var(--cost)' : 'var(--profit)';
+  }
+  amountEl.addEventListener('input', updatePreview);
+  costEl.addEventListener('input', updatePreview);
+
+  document.getElementById('entryForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const amount = parseFloat(amountEl.value)||0;
+    const cost = parseFloat(costEl.value)||0;
+    const entry = {
+      id: 'e' + Date.now() + Math.random().toString(36).slice(2,7),
+      date: dateEl.value,
+      business: businessEl.value.trim(),
+      clientId: clientEl.value.trim(),
+      service: serviceEl.value.trim(),
+      amountPaid: amount,
+      cost: cost,
+      profit: amount - cost,
+      synced: false,
+      createdAt: new Date().toISOString()
+    };
+    entries.unshift(entry);
+    saveEntries(entries);
+
+    if(businessEl.value.trim()){
+      settings.business = businessEl.value.trim();
+      saveSettings(settings);
+    }
+
+    clientEl.value = ''; serviceEl.value = ''; amountEl.value=''; costEl.value='';
+    dateEl.value = todayStr();
+    updatePreview();
+    toast('Entry saved');
+    refreshTopPlate();
+    trySync();
+  });
+
+  // ---------- Top plate ----------
+  function refreshTopPlate(){
+    const t = todayStr();
+    const todays = entries.filter(e=>e.date===t);
+    const profit = todays.reduce((s,e)=>s+e.profit,0);
+    const el = document.getElementById('todayProfit');
+    el.textContent = fmt(profit);
+    el.classList.toggle('neg', profit < 0);
+    updateSyncPill();
+  }
+
+  function updateSyncPill(){
+    const pill = document.getElementById('syncPill');
+    const text = document.getElementById('syncPillText');
+    const unsynced = entries.filter(e=>!e.synced).length;
+    pill.classList.remove('ok','pending','off');
+    if(!settings.webhook){
+      pill.classList.add('off'); text.textContent = 'Not connected';
+    } else if(unsynced>0){
+      pill.classList.add('pending'); text.textContent = unsynced+' pending';
+    } else {
+      pill.classList.add('ok'); text.textContent = 'Synced';
+    }
+  }
+
+  // ---------- History ----------
+  function renderHistory(){
+    const list = document.getElementById('historyList');
+    if(entries.length===0){
+      list.innerHTML = '<div class="empty-state"><b>No entries yet</b>Save your first sale from the Add tab and it will show up here.</div>';
+      return;
+    }
+    const groups = {};
+    entries.forEach(e=>{ (groups[e.date] = groups[e.date]||[]).push(e); });
+    const dates = Object.keys(groups).sort().reverse();
+    let html = '';
+    dates.forEach(d=>{
+      const rows = groups[d];
+      const dayTotal = rows.reduce((s,e)=>s+e.profit,0);
+      html += `<div class="day-group"><div class="day-heading"><span>${niceDate(d)}</span><span>${fmt(dayTotal)}</span></div>`;
+      rows.forEach(e=>{
+        html += `<div class="entry-row">
+          <div class="who">
+            <div class="svc">${escapeHtml(e.service)||'—'}</div>
+            <div class="meta">${escapeHtml(e.business)||''} · ${escapeHtml(e.clientId)||'no ID'}${e.synced?'':' · not synced'}</div>
+          </div>
+          <div class="nums">
+            <div class="paid">${fmt(e.amountPaid)}</div>
+            <div class="profit ${e.profit<0?'neg':'pos'}">${fmt(e.profit)}</div>
+          </div>
+        </div>`;
+      });
+      html += `</div>`;
+    });
+    list.innerHTML = html;
+  }
+  function niceDate(d){
+    const dt = new Date(d+'T00:00:00');
+    return dt.toLocaleDateString('en-NG', {weekday:'short', day:'numeric', month:'short', year:'numeric'});
+  }
+  function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // ---------- Summary ----------
+  let currentPeriod = 'today';
+  document.querySelectorAll('.period-tabs button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.period-tabs button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      currentPeriod = btn.dataset.period;
+      renderSummary(currentPeriod);
+    });
+  });
+  function inPeriod(dateStr, period){
+    const d = new Date(dateStr+'T00:00:00');
+    const now = new Date(); now.setHours(0,0,0,0);
+    if(period==='today'){
+      return dateStr === todayStr();
+    } else if(period==='week'){
+      const start = new Date(now); start.setDate(now.getDate() - now.getDay());
+      return d >= start;
+    } else if(period==='month'){
+      return d.getFullYear()===now.getFullYear() && d.getMonth()===now.getMonth();
+    }
+    return true;
+  }
+  function renderSummary(period){
+    const rows = entries.filter(e=>inPeriod(e.date, period));
+    const sales = rows.reduce((s,e)=>s+e.amountPaid,0);
+    const cost = rows.reduce((s,e)=>s+e.cost,0);
+    const profit = rows.reduce((s,e)=>s+e.profit,0);
+    document.getElementById('sumSales').textContent = fmt(sales);
+    document.getElementById('sumCost').textContent = fmt(cost);
+    document.getElementById('sumProfit').textContent = fmt(profit);
+    document.getElementById('sumProfit').style.color = profit<0 ? 'var(--cost)':'var(--profit)';
+    document.getElementById('sumCount').textContent = rows.length;
+  }
+
+  // ---------- Settings ----------
+  function renderSettings(){
+    document.getElementById('s-business').value = settings.business || '';
+    document.getElementById('s-webhook').value = settings.webhook || '';
+    document.getElementById('unsyncedCount').textContent = entries.filter(e=>!e.synced).length;
+    document.getElementById('totalCount').textContent = entries.length;
+    updateSyncPill();
+  }
+  document.getElementById('saveWebhookBtn').addEventListener('click', ()=>{
+    settings.business = document.getElementById('s-business').value.trim();
+    settings.webhook = document.getElementById('s-webhook').value.trim();
+    saveSettings(settings);
+    toast('Settings saved');
+    updateSyncPill();
+    if(settings.webhook) trySync();
+  });
+  document.getElementById('syncNowBtn').addEventListener('click', ()=>trySync(true));
+  document.getElementById('exportBtn').addEventListener('click', exportCsv);
+  document.getElementById('clearBtn').addEventListener('click', ()=>{
+    if(confirm('This deletes all entries stored on this device. This cannot be undone. Continue?')){
+      entries = []; saveEntries(entries);
+      toast('All local data erased');
+      refreshTopPlate(); renderSettings();
+    }
+  });
+
+  function exportCsv(){
+    const header = ['Date','Business Name','Client ID','Service Paid For','Amount Paid','Cost','Profit'];
+    const rows = entries.slice().reverse().map(e=>[e.date,e.business,e.clientId,e.service,e.amountPaid,e.cost,e.profit]);
+    let csv = header.join(',') + '\n' + rows.map(r=>r.map(csvEsc).join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'db-hub-ledger.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+  function csvEsc(v){
+    v = String(v ?? '');
+    if(/[",\n]/.test(v)) return '"' + v.replace(/"/g,'""') + '"';
+    return v;
+  }
+
+  // ---------- Google Sheet sync ----------
+  async function trySync(manual){
+    if(!settings.webhook){
+      if(manual) toast('Add your Google Sheet connection in Settings first');
+      return;
+    }
+    const pending = entries.filter(e=>!e.synced);
+    if(pending.length===0){
+      if(manual) toast('Everything is already synced');
+      return;
+    }
+    let successCount = 0;
+    for(const e of pending){
+      try{
+        await fetch(settings.webhook, {
+          method:'POST',
+          mode:'no-cors',
+          headers:{'Content-Type':'text/plain'},
+          body: JSON.stringify({
+            date: e.date, business: e.business, clientId: e.clientId,
+            service: e.service, amountPaid: e.amountPaid, cost: e.cost, profit: e.profit
+          })
+        });
+        e.synced = true;
+        successCount++;
+      }catch(err){
+        break; // stop on first failure (likely offline), remaining stay queued
+      }
+    }
+    saveEntries(entries);
+    updateSyncPill();
+    if(manual){
+      if(successCount>0) toast(successCount+' entries synced to Google Sheets');
+      else toast('Could not sync — check your connection');
+    }
+  }
+
+  window.addEventListener('online', ()=>trySync());
+
+  // ---------- init ----------
+  updatePreview();
+  refreshTopPlate();
+  renderSettings();
+
+  // service worker for installability
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', ()=>{
+      navigator.serviceWorker.register('sw.js').catch(()=>{});
+    });
+  }
+})();
+</script>
+</body>
+</html>
